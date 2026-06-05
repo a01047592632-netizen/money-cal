@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>머니 계산기 — 환율·은퇴·전월세</title>
+<meta name="theme-color" content="#2B59FF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="머니 계산기">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#F4F5F8; --card:#FFFFFF; --line:#ECEEF2; --line2:#E2E5EB;
+    --pri:#2B59FF; --pri-soft:#EAF0FF; --txt:#181B22; --sub:#8B92A1;
+    --good:#13B36B; --good-soft:#E7F8F0; --up:#F0436A; --down:#2B59FF; --warn:#E8973A; --warn-soft:#FCF1E3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:"Pretendard","Malgun Gothic",-apple-system,sans-serif;background:var(--bg);
+    color:var(--txt);min-height:100vh;padding:0 0 48px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:460px;margin:0 auto;padding:0 16px;}
+  header{padding:24px 4px 16px;}
+  header h1{font-size:21px;font-weight:800;letter-spacing:-.5px;}
+  header p{font-size:12.5px;color:var(--sub);margin-top:4px;font-weight:500;}
+  .tabs{display:flex;gap:5px;background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:5px;margin-bottom:16px;position:sticky;top:8px;z-index:5;box-shadow:0 4px 16px rgba(20,30,60,.04);}
+  .tab{flex:1;padding:11px 4px;border:none;background:none;color:var(--sub);font-family:inherit;
+    font-size:12.5px;font-weight:700;border-radius:10px;cursor:pointer;transition:.18s;line-height:1.3;}
+  .tab.on{background:var(--pri);color:#fff;}
+  .panel{display:none;animation:fade .25s ease;}
+  .panel.on{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;
+    margin-bottom:14px;box-shadow:0 6px 22px rgba(20,30,60,.04);}
+  .card h2{font-size:16px;font-weight:800;margin-bottom:3px;letter-spacing:-.3px;}
+  .card .desc{font-size:11.5px;color:var(--sub);line-height:1.5;margin-bottom:18px;font-weight:500;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:6px;}
+  .inrow{display:flex;align-items:center;background:#F7F8FA;border:1.5px solid var(--line2);
+    border-radius:12px;overflow:hidden;transition:.15s;}
+  .inrow:focus-within{border-color:var(--pri);background:#fff;}
+  .inrow input{flex:1;width:100%;border:none;background:none;color:var(--txt);font-family:inherit;
+    font-size:17px;font-weight:700;padding:13px 13px;outline:none;text-align:right;}
+  .inrow .unit{padding:0 13px;font-size:12.5px;color:var(--sub);font-weight:600;white-space:nowrap;}
+  .inrow select{border:none;background:none;font-family:inherit;font-size:13.5px;font-weight:700;
+    color:var(--txt);padding:13px 8px 13px 13px;outline:none;cursor:pointer;}
+  .hint{font-size:10.5px;color:var(--pri);margin-top:5px;text-align:right;min-height:13px;font-weight:600;}
+  .seg{display:flex;gap:6px;margin-bottom:16px;}
+  .seg button{flex:1;padding:10px;border:1.5px solid var(--line2);background:#F7F8FA;color:var(--sub);
+    font-family:inherit;font-size:12px;font-weight:700;border-radius:11px;cursor:pointer;transition:.15s;}
+  .seg button.on{border-color:var(--pri);color:var(--pri);background:var(--pri-soft);}
+  /* converter */
+  .conv-amt{display:flex;align-items:center;background:#F7F8FA;border:1.5px solid var(--line2);
+    border-radius:12px;overflow:hidden;transition:.15s;}
+  .conv-amt:focus-within{border-color:var(--pri);background:#fff;}
+  .conv-amt input{flex:1;border:none;background:none;font-family:inherit;font-size:19px;font-weight:800;
+    color:var(--txt);padding:14px 13px;outline:none;text-align:right;width:100%;}
+  .conv-amt select{border:none;border-left:1px solid var(--line2);background:#fff;font-family:inherit;
+    font-size:12.5px;font-weight:700;color:var(--txt);padding:14px 8px;outline:none;cursor:pointer;max-width:165px;}
+  .swapbtn{display:block;margin:8px auto;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line2);
+    background:#fff;color:var(--pri);font-size:17px;cursor:pointer;transition:.2s;box-shadow:0 3px 10px rgba(20,30,60,.06);}
+  .swapbtn:active{transform:rotate(180deg);}
+  .conv-out{background:var(--pri-soft);border:1.5px solid #D6E2FF;border-radius:12px;display:flex;
+    align-items:center;overflow:hidden;}
+  .conv-out .o{flex:1;font-size:19px;font-weight:800;color:var(--pri);padding:14px 13px;text-align:right;
+    word-break:break-all;}
+  .conv-out select{border:none;border-left:1px solid #D6E2FF;background:transparent;font-family:inherit;
+    font-size:12.5px;font-weight:700;color:var(--txt);padding:14px 8px;outline:none;cursor:pointer;max-width:165px;}
+  .raterow{display:flex;align-items:center;gap:8px;margin-top:13px;font-size:12px;color:var(--sub);font-weight:600;}
+  .raterow .rateinput{width:96px;text-align:right;border:1.5px solid var(--line2);border-radius:9px;
+    padding:7px 9px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--txt);background:#F7F8FA;outline:none;}
+  .raterow .rateinput:focus{border-color:var(--pri);background:#fff;}
+  .refresh{margin-left:auto;border:1.5px solid var(--pri);color:var(--pri);background:#fff;border-radius:9px;
+    padding:7px 11px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .refresh:active{background:var(--pri-soft);}
+  .status{font-size:10.5px;color:var(--sub);margin-top:9px;text-align:right;font-weight:600;min-height:13px;}
+  .result{background:#F7F8FA;border:1.5px solid var(--line2);border-radius:14px;padding:18px;margin-top:6px;}
+  .result .rlabel{font-size:11.5px;color:var(--sub);font-weight:600;}
+  .result .rbig{font-size:25px;font-weight:800;color:var(--pri);margin-top:5px;letter-spacing:-.5px;word-break:keep-all;line-height:1.25;}
+  .rrow{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px dashed var(--line2);font-size:13px;margin-top:4px;}
+  .rrow:first-of-type{border-top:none;}
+  .rrow .k{color:var(--sub);font-size:12px;font-weight:500;}
+  .rrow .v{font-weight:700;}
+  .verdict{margin-top:14px;padding:13px 14px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.5;text-align:center;}
+  .verdict.good{background:var(--good-soft);color:var(--good);border:1px solid #B9ECD4;}
+  .verdict.warn{background:var(--warn-soft);color:var(--warn);border:1px solid #F2D6B0;}
+  .note{font-size:10.5px;color:var(--sub);line-height:1.55;margin-top:13px;padding-top:13px;border-top:1px solid var(--line);font-weight:500;}
+  .note b{color:var(--txt);}
+  footer{text-align:center;font-size:10.5px;color:var(--sub);margin-top:22px;line-height:1.6;font-weight:500;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>머니 계산기</h1>
+    <p>환율 · 은퇴자금 · 전월세, 한 번에</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-t="fx">💱 환율</button>
+    <button class="tab" data-t="ret">🏖 은퇴자금</button>
+    <button class="tab" data-t="rent">🏠 전월세</button>
+  </div>
+
+  <!-- ===== 1. 환율 ===== -->
+  <section class="panel on" id="fx">
+    <div class="card">
+      <h2>환율 계산기</h2>
+      <p class="desc">원하는 두 통화를 골라 환산해요. 실시간 환율을 불러오거나, 환율을 직접 입력할 수도 있어요.</p>
+
+      <div class="field">
+        <label>보낼 금액</label>
+        <div class="conv-amt">
+          <input id="fxAmt" inputmode="decimal" value="100">
+          <select id="fxFrom"></select>
+        </div>
+      </div>
+
+      <button class="swapbtn" id="fxSwap">⇅</button>
+
+      <div class="field" style="margin-bottom:0">
+        <label>받는 금액</label>
+        <div class="conv-out">
+          <div class="o" id="fxOut">0</div>
+          <select id="fxTo"></select>
+        </div>
+        <div class="raterow">
+          <span id="fxRateLabel">1 USD =</span>
+          <input class="rateinput" id="fxRate" inputmode="decimal">
+          <span id="fxRateUnit">KRW</span>
+          <button class="refresh" id="fxRefresh">🔄 실시간 환율</button>
+        </div>
+        <div class="status" id="fxStatus">기준: 직접 입력값</div>
+      </div>
+      <div class="note">💡 환율은 변동하니 큰 거래 전엔 꼭 최신 시세를 확인하세요. 실시간 값은 참고용이며 은행 매매기준율과 차이가 있을 수 있어요.</div>
+    </div>
+  </section>
+
+  <!-- ===== 2. 은퇴자금 ===== -->
+  <section class="panel" id="ret">
+    <div class="card">
+      <h2>은퇴자금 계산기</h2>
+      <p class="desc">모으는 단계는 복리로 미래 자산을 예측하고, 은퇴 단계는 4%룰로 "얼마 쓸 수 있나 / 얼마 있어야 하나"를 계산해요.</p>
+
+      <div class="seg" id="retMode">
+        <button class="on" data-m="fv">📈 얼마 모일까?</button>
+        <button data-m="spend">🏝 은퇴 후 (4%룰)</button>
+      </div>
+
+      <div id="retFV">
+        <div class="field"><label>현재 자산 (만원)</label>
+          <div class="inrow"><input id="retNow" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+          <div class="hint" id="retNowHint"></div></div>
+        <div class="field"><label>매달 적립액 (만원)</label>
+          <div class="inrow"><input id="retMonthly" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div></div>
+        <div class="field"><label>기대 연 수익률 (%)</label>
+          <div class="inrow"><input id="retRate" inputmode="decimal" value="8"><span class="unit">%</span></div></div>
+        <div class="field"><label>기간 (년)</label>
+          <div class="inrow"><input id="retYears" inputmode="numeric" value="20"><span class="unit">년</span></div></div>
+        <div class="result">
+          <div class="rlabel">예상 최종 자산</div>
+          <div class="rbig" id="retOut">0원</div>
+          <div class="rrow"><span class="k">원금 합계</span><span class="v" id="retPrin">0원</span></div>
+          <div class="rrow"><span class="k">투자 수익(복리)</span><span class="v" id="retGain">0원</span></div>
+        </div>
+      </div>
+
+      <div id="retSpend" style="display:none">
+        <div class="seg" id="spendDir">
+          <button class="on" data-s="a2s">자산 → 월 생활비</button>
+          <button data-s="s2a">월 생활비 → 필요자산</button>
+        </div>
+        <div class="field" id="spAssetField"><label>은퇴 시점 자산 (만원)</label>
+          <div class="inrow"><input id="spAsset" inputmode="numeric" placeholder="200000"><span class="unit">만원</span></div>
+          <div class="hint" id="spAssetHint"></div></div>
+        <div class="field" id="spLiveField" style="display:none"><label>원하는 월 생활비 (만원)</label>
+          <div class="inrow"><input id="spLive" inputmode="numeric" placeholder="300"><span class="unit">만원</span></div></div>
+        <div class="field"><label>연 인출률 (%)</label>
+          <div class="inrow"><input id="spRate" inputmode="decimal" value="4"><span class="unit">%</span></div></div>
+        <div class="result">
+          <div class="rlabel" id="spOutLabel">매달 쓸 수 있는 금액</div>
+          <div class="rbig" id="spOut">0원</div>
+          <div class="rrow"><span class="k" id="spSubK">연간 인출액</span><span class="v" id="spSub">0원</span></div>
+        </div>
+        <div class="note">💡 <b>4%룰</b>: 은퇴 자산의 4%를 매년 빼 써도 (역사적으로) 30년 이상 자산이 고갈되지 않는다는 경험칙이에요. 보수적이면 3.5%, 공격적이면 5%로 바꿔보세요. 물가상승은 반영되지 않은 단순 기준입니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 3. 전월세 ===== -->
+  <section class="panel" id="rent">
+    <div class="card">
+      <h2>전세 ↔ 월세 적정가 계산기</h2>
+      <p class="desc">전환율을 기준으로 전세를 월세로(또는 반대로) 환산해, 이 집의 월세·전세가 비싼지 싼지 판단해요.</p>
+
+      <div class="field"><label>전세 보증금 (만원)</label>
+        <div class="inrow"><input id="rJeonse" inputmode="numeric" placeholder="30000"><span class="unit">만원</span></div>
+        <div class="hint" id="rJeonseHint"></div></div>
+      <div class="field"><label>월세 — 보증금 (만원)</label>
+        <div class="inrow"><input id="rWolseDep" inputmode="numeric" placeholder="5000"><span class="unit">만원</span></div>
+        <div class="hint" id="rWolseDepHint"></div></div>
+      <div class="field"><label>월세 — 월 임대료 (만원)</label>
+        <div class="inrow"><input id="rWolse" inputmode="numeric" placeholder="100"><span class="unit">만원</span></div></div>
+      <div class="field"><label>전월세 전환율 (연 %)</label>
+        <div class="inrow"><input id="rConv" inputmode="decimal" value="5.5"><span class="unit">%</span></div>
+        <div class="hint" style="text-align:left;color:var(--sub);line-height:1.5;font-weight:500">⚖️ 법정 상한 <b style="color:var(--warn)">4.5%</b> (기준금리+2%) · 🏠 실제 시장 보통 <b style="color:var(--pri)">5~6%</b> (보증금 작을수록 ↑)</div></div>
+      <div class="field"><label>매매가 (만원) — 선택</label>
+        <div class="inrow"><input id="rSale" inputmode="numeric" placeholder="50000"><span class="unit">만원</span></div>
+        <div class="hint" id="rSaleHint"></div></div>
+
+      <div class="result">
+        <div class="rrow"><span class="k">전세 → 환산 월세 (적정 월세)</span><span class="v" id="rEqW">0원</span></div>
+        <div class="rrow"><span class="k">실제 월세</span><span class="v" id="rRealW">0원</span></div>
+        <div class="rrow"><span class="k">월세 → 환산 전세 (적정 전세)</span><span class="v" id="rEqJ">0원</span></div>
+        <div class="rrow"><span class="k">전세가율 (전세÷매매)</span><span class="v" id="rRatio">-</span></div>
+        <div class="verdict good" id="rVerdict">값을 입력해 보세요</div>
+      </div>
+      <div class="note">💡 같은 보증금 기준으로 전세를 월세로 바꾼 '적정 월세'보다 <b>실제 월세가 낮으면 월세가 싼 것</b>, 높으면 비싼 거예요. 전세가율은 높을수록 매매 대비 전세 부담이 큰 신호입니다.</div>
+    </div>
+  </section>
+
+  <footer>참고용 계산기 · 실제 거래·투자 판단은 본인 책임입니다.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function koMan(m){m=Math.round(m);if(!m)return'0원';const n=m<0;m=Math.abs(m);
+  const e=Math.floor(m/10000),x=m%10000;let s='';if(e)s+=e+'억 ';if(x)s+=x.toLocaleString('ko-KR')+'만';
+  if(!s)s='0';return(n?'-':'')+s.trim()+'원';}
+function commafy(el){el.addEventListener('input',()=>{let v=el.value.replace(/[^\d.]/g,'');
+  const p=v.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');el.value=p.join('.');recalc();});}
+const num=el=>parseFloat((el.value||'').replace(/,/g,''))||0;
+
+document.querySelectorAll('.tab').forEach(t=>{t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');$(t.dataset.t).classList.add('on');};});
+
+/* ===== 환율 ===== */
+const CUR={USD:['🇺🇸','미국 달러'],EUR:['🇪🇺','유로'],JPY:['🇯🇵','일본 엔'],CNY:['🇨🇳','중국 위안'],
+  GBP:['🇬🇧','영국 파운드'],INR:['🇮🇳','인도 루피'],EGP:['🇪🇬','이집트 파운드'],VND:['🇻🇳','베트남 동'],
+  THB:['🇹🇭','태국 바트'],AUD:['🇦🇺','호주 달러'],CAD:['🇨🇦','캐나다 달러'],KRW:['🇰🇷','대한민국 원']};
+// KRW per 1 unit (기본 근사값 — 실시간으로 갱신 권장)
+let rate={USD:1380,EUR:1480,JPY:8.9,CNY:190,GBP:1740,INR:16.5,EGP:28,VND:0.054,THB:38,AUD:910,CAD:1000,KRW:1};
+let fxFrom='USD',fxTo='KRW';
+function fillSel(sel,cur){sel.innerHTML='';Object.keys(CUR).forEach(k=>{
+  const o=document.createElement('option');o.value=k;o.textContent=CUR[k][0]+' '+CUR[k][1]+' ('+k+')';
+  if(k===cur)o.selected=true;sel.appendChild(o);});}
+function dec(c){return(c==='KRW'||c==='JPY'||c==='VND')?0:2;}
+function fmtCur(v,c){return v.toLocaleString('ko-KR',{minimumFractionDigits:dec(c),maximumFractionDigits:dec(c)});}
+function calcFx(){
+  const amt=num($('fxAmt'));
+  const out=amt*rate[fxFrom]/rate[fxTo];
+  $('fxOut').textContent=fmtCur(out,fxTo);
+  const r=rate[fxFrom]/rate[fxTo];
+  $('fxRateLabel').textContent='1 '+fxFrom+' =';
+  $('fxRateUnit').textContent=fxTo;
+  if(document.activeElement!==$('fxRate'))
+    $('fxRate').value=r.toLocaleString('en-US',{maximumFractionDigits:4});
+}
+$('fxFrom').onchange=e=>{fxFrom=e.target.value;calcFx();};
+$('fxTo').onchange=e=>{fxTo=e.target.value;calcFx();};
+$('fxSwap').onclick=()=>{[fxFrom,fxTo]=[fxTo,fxFrom];fillSel($('fxFrom'),fxFrom);fillSel($('fxTo'),fxTo);calcFx();};
+$('fxRate').addEventListener('input',()=>{
+  const v=parseFloat($('fxRate').value.replace(/,/g,''))||0;
+  if(v>0){rate[fxFrom]=v*rate[fxTo];$('fxStatus').textContent='기준: 직접 입력값';calcFx();}});
+$('fxAmt').addEventListener('input',()=>{$('fxAmt').value=$('fxAmt').value.replace(/[^\d.]/g,'');calcFx();});
+async function loadRates(auto){
+  if(!auto)$('fxStatus').textContent='불러오는 중...';
+  // 1차: open.er-api.com
+  try{
+    const res=await fetch('https://open.er-api.com/v6/latest/KRW');
+    const d=await res.json();
+    if(d&&d.rates){
+      Object.keys(rate).forEach(k=>{if(k!=='KRW'&&d.rates[k])rate[k]=1/d.rates[k];});
+      const dt=d.time_last_update_utc?new Date(d.time_last_update_utc).toLocaleDateString('ko-KR'):'';
+      $('fxStatus').textContent='✅ 실시간 환율 · '+dt;calcFx();return;
+    }
+  }catch(e){}
+  // 2차: fawazahmed0 currency-api (jsDelivr CDN)
+  try{
+    const res=await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/krw.json');
+    const d=await res.json();
+    if(d&&d.krw){
+      Object.keys(rate).forEach(k=>{const lk=k.toLowerCase();if(k!=='KRW'&&d.krw[lk])rate[k]=1/d.krw[lk];});
+      $('fxStatus').textContent='✅ 실시간 환율 · '+(d.date||'');calcFx();return;
+    }
+  }catch(e){}
+  // 둘 다 실패
+  $('fxStatus').textContent = auto ? '기준: 기본값 (🔄로 실시간 불러오기)'
+    : '⚠️ 실시간 환율을 불러오지 못했어요. 직접 입력해 주세요.';
+}
+$('fxRefresh').onclick=()=>loadRates(false);
+fillSel($('fxFrom'),fxFrom);fillSel($('fxTo'),fxTo);
+
+/* ===== 은퇴 ===== */
+let retMode='fv',spendDir='a2s';
+document.querySelectorAll('#retMode button').forEach(b=>{b.onclick=()=>{
+  document.querySelectorAll('#retMode button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  retMode=b.dataset.m;$('retFV').style.display=retMode==='fv'?'block':'none';
+  $('retSpend').style.display=retMode==='spend'?'block':'none';recalc();};});
+document.querySelectorAll('#spendDir button').forEach(b=>{b.onclick=()=>{
+  document.querySelectorAll('#spendDir button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  spendDir=b.dataset.s;$('spAssetField').style.display=spendDir==='a2s'?'block':'none';
+  $('spLiveField').style.display=spendDir==='s2a'?'block':'none';
+  $('spOutLabel').textContent=spendDir==='a2s'?'매달 쓸 수 있는 금액':'필요한 은퇴 자산';recalc();};});
+function calcRetFV(){const now=num($('retNow'))*10000,r=num($('retRate'))/100,y=num($('retYears'));
+  const rm=r/12,m=y*12;$('retNowHint').textContent=num($('retNow'))?koMan(num($('retNow'))):'';
+  const pmt=num($('retMonthly'))*10000;const fvN=now*Math.pow(1+rm,m);
+  const fvP=rm?pmt*((Math.pow(1+rm,m)-1)/rm):pmt*m;const tot=fvN+fvP,pr=now+pmt*m;
+  $('retOut').textContent=koMan(tot/10000);$('retPrin').textContent=koMan(pr/10000);
+  $('retGain').textContent=koMan((tot-pr)/10000);}
+function calcRetSpend(){const wr=num($('spRate'))/100;
+  if(spendDir==='a2s'){const a=num($('spAsset'))*10000;$('spAssetHint').textContent=num($('spAsset'))?koMan(num($('spAsset'))):'';
+    const an=a*wr;$('spOut').textContent=koMan(an/12/10000);$('spSubK').textContent='연간 인출액';$('spSub').textContent=koMan(an/10000)+'/년';
+  }else{const l=num($('spLive'))*10000;const an=l*12;const need=wr?an/wr:0;
+    $('spOut').textContent=koMan(need/10000);$('spSubK').textContent='월 생활비의 몇 배';
+    $('spSub').textContent=l?Math.round(need/l)+'개월분':'-';}}
+
+/* ===== 전월세 ===== */
+function calcRent(){const J=num($('rJeonse')),Wd=num($('rWolseDep')),W=num($('rWolse')),conv=num($('rConv'))/100,sale=num($('rSale'));
+  $('rJeonseHint').textContent=J?koMan(J):'';$('rWolseDepHint').textContent=Wd?koMan(Wd):'';$('rSaleHint').textContent=sale?koMan(sale):'';
+  const eqW=Math.max(J-Wd,0)*conv/12;const eqJ=conv?(Wd+W*12/conv):0;const ratio=sale?J/sale*100:null;
+  $('rEqW').textContent=eqW?koMan(eqW)+'/월':'-';$('rRealW').textContent=W?koMan(W)+'/월':'-';
+  $('rEqJ').textContent=eqJ?koMan(eqJ):'-';$('rRatio').textContent=ratio!=null?ratio.toFixed(1)+'%':'-';
+  const v=$('rVerdict');
+  if(!J||!W||!conv){v.className='verdict good';v.textContent='전세·월세·전환율을 입력해 보세요';return;}
+  const gap=W-eqW;
+  if(Math.abs(gap)<1){v.className='verdict warn';v.innerHTML='월세가 적정 수준이에요<br>(전세·월세 가치가 거의 같음)';}
+  else if(gap>0){v.className='verdict warn';v.innerHTML='이 집은 <b>월세가 비싼 편</b> 👀<br>적정보다 월 <b>'+koMan(gap)+'</b> 더 비쌈 → 전세가 유리';}
+  else{v.className='verdict good';v.innerHTML='이 집은 <b>월세가 싼 편</b> 👍<br>적정보다 월 <b>'+koMan(-gap)+'</b> 저렴 → 월세가 유리';}}
+
+function recalc(){calcFx();calcRetFV();calcRetSpend();calcRent();}
+['retNow','retMonthly','retRate','retYears','spAsset','spLive','spRate','rJeonse','rWolseDep','rWolse','rConv','rSale'].forEach(id=>commafy($(id)));
+recalc();
+loadRates(true);  // 시작 시 실시간 환율 자동 시도 (실패해도 기본값으로 작동)
+
+/* ===== PWA 매니페스트 (홈 화면 추가용) ===== */
+const icon="data:image/svg+xml,"+encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" rx="112" fill="#2B59FF"/><text x="256" y="350" font-size="300" font-family="sans-serif" font-weight="800" fill="#fff" text-anchor="middle">₩</text></svg>');
+const mani={name:"머니 계산기",short_name:"머니계산기",start_url:".",scope:".",display:"standalone",
+  background_color:"#F4F5F8",theme_color:"#2B59FF",icons:[{src:icon,sizes:"512x512",type:"image/svg+xml",purpose:"any"}]};
+const blob=new Blob([JSON.stringify(mani)],{type:"application/json"});
+const link=document.createElement('link');link.rel="manifest";link.href=URL.createObjectURL(blob);
+document.head.appendChild(link);
+const ic=document.createElement('link');ic.rel="apple-touch-icon";ic.href=icon;document.head.appendChild(ic);
+const fav=document.createElement('link');fav.rel="icon";fav.href=icon;document.head.appendChild(fav);
+</script>
+</body>
+</html>
